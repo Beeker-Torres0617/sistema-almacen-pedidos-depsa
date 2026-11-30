@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Ejecutivo DEPSA - Validación de Prototipo</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        .card-bento {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        }
+        .rating-btn.active {
+            background-color: #1e3a8a;
+            color: #ffffff;
+            border-color: #1e3a8a;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Compact Header -->
+    <header class="bg-slate-900 text-white border-b border-slate-800 px-4 sm:px-6 py-2.5">
+        <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-blue-600 to-emerald-500 flex items-center justify-center shadow shrink-0">
+                    <i data-lucide="bar-chart-3" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-none">
+                            Dashboard de Validación — Prototipo DEPSA
+                        </h1>
+                        <span class="hidden md:inline-block px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-blue-500/20 text-blue-300 border border-blue-400/30 rounded">
+                            Informe Ejecutivo
+                        </span>
+                    </div>
+                    <p id="header-subtitle" class="text-xs text-slate-300 mt-0.5">
+                        Resultados de Usabilidad, Funcionalidad y Accesibilidad (n = 5 participantes)
+                    </p>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex items-center gap-2">
+                <button onclick="openModal()" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-sm">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    <span>Agregar</span>
+                </button>
+                <button onclick="exportCSV()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition flex items-center gap-1.5">
+                    <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-400"></i>
+                    <span>Exportar</span>
+                </button>
+                <button onclick="resetDemoData()" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white border border-slate-700 transition" title="Restaurar 5 participantes base">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Single-Screen Bento Grid Main Content -->
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-3 flex flex-col gap-3">
+
+        <!-- ROW 1: 4 Compact KPI Cards -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <!-- KPI 1: Promedio General -->
+            <div class="card-bento rounded-xl px-4 py-3 flex items-center justify-between">
+                <div>
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Promedio General</p>
+                    <div class="flex items-baseline gap-1.5 mt-0.5">
+                        <span id="kpi-avg" class="text-2xl font-extrabold text-slate-900">4.07</span>
+                        <span class="text-xs font-semibold text-slate-400">/ 5.0</span>
+                    </div>
+                    <p id="kpi-avg-sub" class="text-[11px] font-medium text-emerald-600 mt-0.5">Satisfacción global positiva (81.3%)</p>
+                </div>
+                <div class="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center shrink-0">
+                    <i data-lucide="star" class="w-4 h-4"></i>
+                </div>
+            </div>
+
+            <!-- KPI 2: Mayor Fortaleza -->
+            <div class="card-bento rounded-xl px-4 py-3 flex items-center justify-between border-l-4 border-l-emerald-500">
+                <div>
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Mayor Fortaleza</p>
+                    <p id="kpi-best-name" class="text-base font-extrabold text-slate-900 mt-0.5 leading-tight">Control de Stock</p>
+                    <p id="kpi-best-score" class="text-[11px] font-bold text-emerald-700 mt-0.5">4.60 / 5.0 • Entradas/salidas claras</p>
+                </div>
+                <div class="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0">
+                    <i data-lucide="award" class="w-4 h-4"></i>
+                </div>
+            </div>
+
+            <!-- KPI 3: Brecha Principal -->
+            <div class="card-bento rounded-xl px-4 py-3 flex items-center justify-between border-l-4 border-l-amber-500">
+                <div>
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-amber-700">Brecha Principal</p>
+                    <p id="kpi-worst-name" class="text-base font-extrabold text-slate-900 mt-0.5 leading-tight">Accesibilidad ODS 10</p>
+                    <p id="kpi-worst-score" class="text-[11px] font-bold text-amber-700 mt-0.5">3.20 / 5.0 • Contraste, fuente y teclado</p>
+                </div>
+                <div class="w-9 h-9 rounded-lg bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center shrink-0">
+                    <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                </div>
+            </div>
+
+            <!-- KPI 4: Cumplimiento de Tareas -->
+            <div class="card-bento rounded-xl px-4 py-3 flex items-center justify-between">
+                <div>
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Cumplimiento de Tareas</p>
+                    <div class="flex items-baseline gap-1.5 mt-0.5">
+                        <span id="kpi-tasks-pct" class="text-2xl font-extrabold text-slate-900">64%</span>
+                        <span class="text-xs font-semibold text-slate-400">promedio</span>
+                    </div>
+                    <p id="kpi-tasks-sub" class="text-[11px] font-medium text-blue-700 mt-0.5">3.2 / 5 tareas por usuario</p>
+                </div>
+                <div class="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center shrink-0">
+                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- ROW 2: 3 Compact Charts (~190px height) -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+            <!-- Col 1: 6 Criterios Evaluados -->
+            <div class="card-bento rounded-xl p-3.5 flex flex-col">
+                <div class="flex items-center justify-between mb-1.5">
+                    <h2 class="text-xs font-bold text-slate-900 uppercase tracking-wide">1. Calificación por Criterio (1–5)</h2>
+                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-100">Usabilidad & UI</span>
+                </div>
+                <div class="relative h-[190px] w-full">
+                    <canvas id="chartCriteria"></canvas>
+                </div>
+            </div>
+
+            <!-- Col 2: Cumplimiento de las 5 Tareas -->
+            <div class="card-bento rounded-xl p-3.5 flex flex-col">
+                <div class="flex items-center justify-between mb-1.5">
+                    <h2 class="text-xs font-bold text-slate-900 uppercase tracking-wide">2. Cumplimiento de Tareas (%)</h2>
+                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-100">Eficacia</span>
+                </div>
+                <div class="relative h-[190px] w-full">
+                    <canvas id="chartTasks"></canvas>
+                </div>
+            </div>
+
+            <!-- Col 3: Mejoras ODS 10 + Badges Versión y Color -->
+            <div class="card-bento rounded-xl p-3.5 flex flex-col">
+                <div class="flex items-center justify-between mb-1">
+                    <h2 class="text-xs font-bold text-slate-900 uppercase tracking-wide">3. Mejoras Solicitadas (ODS 10)</h2>
+                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100">Inclusión</span>
+                </div>
+                <div class="relative h-[162px] w-full">
+                    <canvas id="chartOds10"></canvas>
+                </div>
+                <!-- Summary Badges for Version & Color Perception -->
+                <div id="badges-summary" class="mt-1.5 pt-1.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-1 text-[10px]">
+                    <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">
+                        Versiones: <strong>Móvil 40%</strong> • <strong>Escritorio 40%</strong> • <strong>Ambas 20%</strong>
+                    </span>
+                    <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
+                        Colores: 100% positiva/aceptable
+                    </span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ROW 3: 2 Compact Bottom Columns (Participants Table + Conclusions) -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+            <!-- Left Col (7 cols): Compact Summary Table -->
+            <div class="lg:col-span-7 card-bento rounded-xl p-3.5 flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="text-xs font-bold text-slate-900 uppercase tracking-wide flex items-center gap-1.5">
+                        <i data-lucide="users" class="w-3.5 h-3.5 text-blue-600"></i>
+                        Resumen de Participantes Evaluadores
+                    </h2>
+                    <span id="table-count-label" class="text-[11px] font-semibold text-slate-500">5 evaluaciones registradas</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50/80">
+                                <th class="py-1.5 px-2.5 rounded-tl-lg">Participante</th>
+                                <th class="py-1.5 px-2">Grupo</th>
+                                <th class="py-1.5 px-2">Versión</th>
+                                <th class="py-1.5 px-2 text-center">Prom.</th>
+                                <th class="py-1.5 px-2.5 rounded-tr-lg">Hallazgo clave</th>
+                            </tr>
+                        </thead>
+                        <tbody id="participants-table-body" class="divide-y divide-slate-100 text-xs">
+                            <!-- Populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Right Col (5 cols): Síntesis y Conclusiones Clave -->
+            <div class="lg:col-span-5 rounded-xl p-3.5 bg-slate-900 text-white border border-slate-800 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-slate-800">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-blue-300 flex items-center gap-1.5">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
+                            Síntesis y Conclusiones Clave
+                        </h2>
+                        <span class="text-[10px] text-slate-400 font-medium">Resumen Ejecutivo</span>
+                    </div>
+
+                    <ul class="space-y-2 text-xs leading-snug">
+                        <li class="flex items-start gap-2 bg-slate-800/70 p-2 rounded-lg border border-slate-700/70">
+                            <span class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center text-[11px] font-bold shrink-0 mt-0.5">1</span>
+                            <div>
+                                <strong class="text-emerald-300">Fortalezas funcionales:</strong>
+                                <span class="text-slate-200"> Alta valoración en <em>Control de Stock</em> (4.6/5) y <em>Diseño/Colores</em> (4.4/5); el catálogo visual y la actualización automática de inventario agilizan pedidos y compras.</span>
+                            </div>
+                        </li>
+
+                        <li class="flex items-start gap-2 bg-slate-800/70 p-2 rounded-lg border border-slate-700/70">
+                            <span class="w-5 h-5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center text-[11px] font-bold shrink-0 mt-0.5">2</span>
+                            <div>
+                                <strong class="text-amber-300">Brechas detectadas (ODS 10):</strong>
+                                <span class="text-slate-200"> <em>Accesibilidad e inclusión</em> obtuvo el menor puntaje (3.2/5) por bajo contraste en textos secundarios, áreas táctiles pequeñas en móvil y falta de navegación por teclado.</span>
+                            </div>
+                        </li>
+
+                        <li class="flex items-start gap-2 bg-slate-800/70 p-2 rounded-lg border border-slate-700/70">
+                            <span class="w-5 h-5 rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/30 flex items-center justify-center text-[11px] font-bold shrink-0 mt-0.5">3</span>
+                            <div>
+                                <strong class="text-blue-300">Acciones de mejora prioritarias:</strong>
+                                <span class="text-slate-200"> Incorporar modo alto contraste y ajuste de fuente, aclarar la diferencia entre <em>Compra</em> (abastecimiento) y <em>Pedido</em> (venta), y validar DNI/RUC con mensajes persistentes.</span>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Lightweight Modal for Adding New Evaluation -->
+    <div id="add-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-bold">Registrar Nueva Calificación DEPSA</h3>
+                    <p class="text-[11px] text-slate-300">Se actualizarán los KPIs, gráficos y tabla automáticamente</p>
+                </div>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-white p-1 rounded-lg">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form id="quick-form" onsubmit="handleAddParticipant(event)" class="p-5 overflow-y-auto space-y-4 text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Alias / Participante *</label>
+                        <input type="text" id="m-name" required placeholder="Ej: Ana L. (Cajera)" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Grupo *</label>
+                        <select id="m-group" required class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-blue-600 focus:outline-none">
+                            <option value="Cliente">Cliente</option>
+                            <option value="Preventista">Preventista</option>
+                            <option value="Almacén">Almacén</option>
+                            <option value="Stakeholder">Stakeholder</option>
+                            <option value="Auxiliar">Auxiliar</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Versión *</label>
+                        <select id="m-version" required class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-blue-600 focus:outline-none">
+                            <option value="Escritorio">Escritorio</option>
+                            <option value="Móvil">Móvil</option>
+                            <option value="Ambas">Ambas</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Ratings 1-5 -->
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1.5">Calificación por Criterio (1 = muy malo, 5 = excelente)</label>
+                    <div id="modal-criteria-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+                </div>
+
+                <!-- Tasks Completed -->
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Tareas completadas</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="m-tasks" value="Buscar producto" checked class="rounded text-blue-600"><span>Buscar producto</span></label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="m-tasks" value="Registrar pedido" checked class="rounded text-blue-600"><span>Registrar pedido</span></label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="m-tasks" value="Registrar compra" class="rounded text-blue-600"><span>Registrar compra</span></label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="m-tasks" value="DNI inválido" class="rounded text-blue-600"><span>DNI inválido</span></label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="m-tasks" value="Recuperar contraseña" class="rounded text-blue-600"><span>Recuperar contraseña</span></label>
+                    </div>
+                </div>
+
+                <!-- ODS 10 -->
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Mejoras ODS 10 solicitadas</label>
+                    <div class="grid grid-cols-2 gap-1.5 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="m-ods" value="Texto más grande" class="rounded text-blue-600"><span>Texto más grande</span></label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="m-ods" value="Alto contraste" class="rounded text-blue-600"><span>Alto contraste</span></label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="m-ods" value="Lenguaje simple" class="rounded text-blue-600"><span>Lenguaje simple</span></label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="m-ods" value="No solo color" class="rounded text-blue-600"><span>No solo color</span></label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="m-ods" value="Botones grandes" class="rounded text-blue-600"><span>Botones grandes</span></label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="m-ods" value="Solo teclado" class="rounded text-blue-600"><span>Solo teclado</span></label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="m-ods" value="Lector pantalla" class="rounded text-blue-600"><span>Lector pantalla</span></label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="m-ods" value="Comandos voz" class="rounded text-blue-600"><span>Comandos voz</span></label>
+                    </div>
+                </div>
+
+                <!-- Key Finding -->
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Hallazgo clave (resumen en 1 línea) *</label>
+                    <input type="text" id="m-finding" required placeholder="Ej: Catálogo ágil, pero requiere confirmación visual de RUC." class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:outline-none">
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold shadow">Guardar en Dashboard</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. DATA DEFINITIONS (EXACT 5 PARTICIPANTS)
+        // ==========================================
+        const CRITERIA_KEYS = [
+            { key: 'stock', label: 'Control de stock' },
+            { key: 'diseno', label: 'Diseño y colores' },
+            { key: 'facilidad', label: 'Facilidad de uso' },
+            { key: 'rapidez', label: 'Rapidez tareas' },
+            { key: 'errores', label: 'Mensajes de error' },
+            { key: 'accesibilidad', label: 'Accesibilidad' }
+        ];
+
+        const TASKS_LABELS = [
+            'Buscar producto',
+            'Registrar pedido',
+            'Registrar compra',
+            'DNI inválido',
+            'Recuperar contraseña'
+        ];
+
+        const ODS10_LABELS = [
+            'Texto más grande',
+            'Alto contraste',
+            'Lenguaje simple',
+            'No solo color',
+            'Botones grandes',
+            'Solo teclado',
+            'Lector pantalla',
+            'Comandos voz'
+        ];
+
+        // Exact values matching:
+        // Criteria avgs: Stock 4.6, Diseño 4.4, Facilidad 4.2, Rapidez 4.2, Errores 3.8, Accesibilidad 3.2 -> Global 4.07
+        // Tasks %: Buscar producto 80% (4/5), Registrar pedido 60% (3/5), Registrar compra 40% (2/5), DNI inválido 40% (2/5), Recuperar contraseña 40% (2/5) -> Avg 64% (3.2/5)
+        // ODS 10 %: Texto más grande 40% (2/5), Alto contraste 40% (2/5), Lenguaje simple 40% (2/5), No solo color 40% (2/5), Botones grandes 20% (1/5), Solo teclado 20% (1/5), Lector pantalla 20% (1/5), Comandos voz 20% (1/5)
+        const INITIAL_DATA = [
+            {
+                id: 1,
+                name: 'Carlos M.',
+                group: 'Cliente',
+                version: 'Móvil',
+                ratings: { stock: 4, diseno: 5, facilidad: 4, rapidez: 4, errores: 3, accesibilidad: 3 },
+                tasks: ['Buscar producto', 'Registrar pedido'],
+                ods10: ['Texto más grande', 'Botones grandes'],
+                colorOk: true,
+                finding: 'Catálogo visual ágil; botones de cantidad pequeños en móvil.'
+            },
+            {
+                id: 2,
+                name: 'Rosa D.',
+                group: 'Preventista',
+                version: 'Ambas',
+                ratings: { stock: 5, diseno: 4, facilidad: 5, rapidez: 5, errores: 4, accesibilidad: 4 },
+                tasks: ['Buscar producto', 'Registrar pedido', 'DNI inválido'],
+                ods10: ['No solo color', 'Comandos voz'],
+                colorOk: true,
+                finding: 'Búsqueda parcial muy rápida; pide soporte de RUC y modo offline.'
+            },
+            {
+                id: 3,
+                name: 'Jorge T.',
+                group: 'Almacén',
+                version: 'Escritorio',
+                ratings: { stock: 5, diseno: 4, facilidad: 4, rapidez: 4, errores: 5, accesibilidad: 3 },
+                tasks: ['Buscar producto', 'Registrar compra'],
+                ods10: ['No solo color', 'Solo teclado'],
+                colorOk: true,
+                finding: 'Actualización de stock inmediata; requiere atajos de teclado.'
+            },
+            {
+                id: 4,
+                name: 'Elena V.',
+                group: 'Stakeholder',
+                version: 'Escritorio',
+                ratings: { stock: 5, diseno: 5, facilidad: 5, rapidez: 5, errores: 4, accesibilidad: 4 },
+                tasks: ['Registrar pedido', 'Registrar compra', 'Recuperar contraseña'],
+                ods10: ['Alto contraste', 'Lenguaje simple'],
+                colorOk: true,
+                finding: 'Alta coherencia visual; sugiere resumen ejecutivo de ventas.'
+            },
+            {
+                id: 5,
+                name: 'Luis P.',
+                group: 'Auxiliar',
+                version: 'Móvil',
+                ratings: { stock: 4, diseno: 4, facilidad: 3, rapidez: 3, errores: 3, accesibilidad: 2 },
+                tasks: ['Buscar producto', 'DNI inválido', 'Recuperar contraseña'],
+                ods10: ['Texto más grande', 'Alto contraste', 'Lenguaje simple', 'Lector pantalla'],
+                colorOk: true,
+                finding: 'Bajo contraste en textos grises y duda entre Compra vs. Pedido.'
+            }
+        ];
+
+        let participants = [];
+        let charts = {};
+
+        // ==========================================
+        // 2. STORAGE & INIT
+        // ==========================================
+        function loadData() {
+            try {
+                const raw = localStorage.getItem('depsa_compact_dashboard_v1');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        participants = parsed;
+                        return;
+                    }
+                }
+            } catch (e) {}
+            participants = JSON.parse(JSON.stringify(INITIAL_DATA));
+            saveData();
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem('depsa_compact_dashboard_v1', JSON.stringify(participants));
+            } catch (e) {}
+        }
+
+        function resetDemoData() {
+            participants = JSON.parse(JSON.stringify(INITIAL_DATA));
+            saveData();
+            renderAll();
+            showToast('Datos restaurados a los 5 participantes base.');
+        }
+
+        // ==========================================
+        // 3. RENDERING KPIs, CHARTS & TABLE
+        // ==========================================
+        function renderAll() {
+            const n = participants.length;
+            document.getElementById('header-subtitle').textContent =
+                `Resultados de Usabilidad, Funcionalidad y Accesibilidad (n = ${n} participantes)`;
+            document.getElementById('table-count-label').textContent =
+                `${n} evaluaciones registradas`;
+
+            // 1. Criteria Averages
+            const critStats = CRITERIA_KEYS.map(c => {
+                const sum = participants.reduce((acc, p) => acc + (p.ratings[c.key] || 0), 0);
+                return { key: c.key, label: c.label, avg: n ? sum / n : 0 };
+            });
+
+            const globalAvg = critStats.reduce((acc, c) => acc + c.avg, 0) / critStats.length;
+            const satPct = ((globalAvg / 5) * 100).toFixed(1);
+
+            const sortedCrit = [...critStats].sort((a, b) => b.avg - a.avg);
+            const best = sortedCrit[0];
+            const worst = sortedCrit[sortedCrit.length - 1];
+
+            // 2. Tasks Completion %
+            const taskStats = TASKS_LABELS.map(label => {
+                const count = participants.filter(p => p.tasks.includes(label)).length;
+                return { label, pct: n ? Math.round((count / n) * 100) : 0, count };
+            });
+            const totalTasksCompleted = participants.reduce((acc, p) => acc + p.tasks.length, 0);
+            const avgTasksPerUser = n ? (totalTasksCompleted / n).toFixed(1) : '0.0';
+            const avgTasksPct = n ? Math.round((totalTasksCompleted / (n * TASKS_LABELS.length)) * 100) : 0;
+
+            // Update KPI DOM
+            document.getElementById('kpi-avg').textContent = globalAvg.toFixed(2);
+            document.getElementById('kpi-avg-sub').textContent = `Satisfacción global positiva (${satPct}%)`;
+
+            document.getElementById('kpi-best-name').textContent = best.label;
+            document.getElementById('kpi-best-score').textContent = `${best.avg.toFixed(2)} / 5.0 • Entradas/salidas claras`;
+
+            document.getElementById('kpi-worst-name').textContent = worst.label === 'Accesibilidad' ? 'Accesibilidad ODS 10' : worst.label;
+            document.getElementById('kpi-worst-score').textContent = `${worst.avg.toFixed(2)} / 5.0 • Contraste, fuente y teclado`;
+
+            document.getElementById('kpi-tasks-pct').textContent = `${avgTasksPct}%`;
+            document.getElementById('kpi-tasks-sub').textContent = `${avgTasksPerUser} / 5 tareas por usuario`;
+
+            // 3. ODS 10 %
+            const odsStats = ODS10_LABELS.map(label => {
+                const count = participants.filter(p => p.ods10.includes(label)).length;
+                return { label, pct: n ? Math.round((count / n) * 100) : 0, count };
+            });
+
+            // 4. Version & Color Badges
+            const vMovil = n ? Math.round((participants.filter(p => p.version === 'Móvil').length / n) * 100) : 0;
+            const vEscr = n ? Math.round((participants.filter(p => p.version === 'Escritorio').length / n) * 100) : 0;
+            const vAmbas = n ? Math.round((participants.filter(p => p.version === 'Ambas').length / n) * 100) : 0;
+            const cOkPct = n ? Math.round((participants.filter(p => p.colorOk !== false).length / n) * 100) : 100;
+
+            document.getElementById('badges-summary').innerHTML = `
+                <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">
+                    Versiones: <strong>Móvil ${vMovil}%</strong> • <strong>Escritorio ${vEscr}%</strong> • <strong>Ambas ${vAmbas}%</strong>
+                </span>
+                <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
+                    Colores: ${cOkPct}% positiva/aceptable
+                </span>
+            `;
+
+            renderCharts(critStats, taskStats, odsStats);
+            renderTable();
+            lucide.createIcons();
+        }
+
+        function renderCharts(critStats, taskStats, odsStats) {
+            Chart.defaults.font.family = "'Inter', sans-serif";
+            Chart.defaults.color = '#334155';
+
+            // Chart 1: Criteria
+            if (charts.criteria) charts.criteria.destroy();
+            charts.criteria = new Chart(document.getElementById('chartCriteria'), {
+                type: 'bar',
+                data: {
+                    labels: critStats.map(c => c.label),
+                    datasets: [{
+                        data: critStats.map(c => Number(c.avg.toFixed(2))),
+                        backgroundColor: critStats.map(c => c.avg >= 4.4 ? '#10b981' : (c.avg >= 3.8 ? '#2563eb' : '#f59e0b')),
+                        borderRadius: 5,
+                        barThickness: 15
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { callbacks: { label: ctx => ` ${ctx.raw} / 5.0` } }
+                    },
+                    scales: {
+                        x: { min: 0, max: 5, ticks: { stepSize: 1, font: { size: 10 } }, grid: { color: '#f1f5f9' } },
+                        y: { grid: { display: false }, ticks: { font: { size: 11, weight: '600' }, color: '#0f172a' } }
+                    }
+                }
+            });
+
+            // Chart 2: Tasks
+            if (charts.tasks) charts.tasks.destroy();
+            charts.tasks = new Chart(document.getElementById('chartTasks'), {
+                type: 'bar',
+                data: {
+                    labels: taskStats.map(t => t.label),
+                    datasets: [{
+                        data: taskStats.map(t => t.pct),
+                        backgroundColor: taskStats.map(t => t.pct >= 60 ? '#1e3a8a' : '#3b82f6'),
+                        borderRadius: 5,
+                        barThickness: 16
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => ` ${ctx.raw}% (${taskStats[ctx.dataIndex].count}/${participants.length} usuarios)`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { min: 0, max: 100, ticks: { stepSize: 20, callback: v => v + '%', font: { size: 10 } }, grid: { color: '#f1f5f9' } },
+                        y: { grid: { display: false }, ticks: { font: { size: 11, weight: '600' }, color: '#0f172a' } }
+                    }
+                }
+            });
+
+            // Chart 3: ODS 10
+            if (charts.ods) charts.ods.destroy();
+            charts.ods = new Chart(document.getElementById('chartOds10'), {
+                type: 'bar',
+                data: {
+                    labels: odsStats.map(o => o.label),
+                    datasets: [{
+                        data: odsStats.map(o => o.pct),
+                        backgroundColor: odsStats.map(o => o.pct >= 40 ? '#6366f1' : '#94a3b8'),
+                        borderRadius: 4,
+                        barThickness: 11
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => ` ${ctx.raw}% (${odsStats[ctx.dataIndex].count}/${participants.length} usuarios)`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { min: 0, max: 100, ticks: { stepSize: 20, callback: v => v + '%', font: { size: 9 } }, grid: { color: '#f1f5f9' } },
+                        y: { grid: { display: false }, ticks: { font: { size: 10, weight: '600' }, color: '#1e293b' } }
+                    }
+                }
+            });
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('participants-table-body');
+            tbody.innerHTML = participants.map(p => {
+                const avg = (Object.values(p.ratings).reduce((a, b) => a + b, 0) / 6).toFixed(2);
+                const verBadge = p.version === 'Escritorio'
+                    ? 'bg-blue-50 text-blue-700 border-blue-200'
+                    : (p.version === 'Móvil' ? 'bg-sky-50 text-sky-700 border-sky-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200');
+
+                return `
+                    <tr class="hover:bg-slate-50/90 transition-colors">
+                        <td class="py-1.5 px-2.5 font-bold text-slate-900 whitespace-nowrap">${escapeHTML(p.name)}</td>
+                        <td class="py-1.5 px-2 text-slate-600 whitespace-nowrap">${escapeHTML(p.group)}</td>
+                        <td class="py-1.5 px-2 whitespace-nowrap">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-semibold border ${verBadge}">${escapeHTML(p.version)}</span>
+                        </td>
+                        <td class="py-1.5 px-2 text-center font-extrabold text-slate-900 whitespace-nowrap">${avg}</td>
+                        <td class="py-1.5 px-2.5 text-slate-600 truncate max-w-[260px] sm:max-w-[340px]" title="${escapeHTML(p.finding)}">${escapeHTML(p.finding)}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 4. MODAL FORM LOGIC
+        // ==========================================
+        function buildModalCriteria() {
+            const grid = document.getElementById('modal-criteria-grid');
+            grid.innerHTML = CRITERIA_KEYS.map(c => `
+                <div class="bg-slate-50 p-2 rounded-lg border border-slate-200 flex items-center justify-between gap-2">
+                    <span class="font-semibold text-slate-700 text-[11px]">${c.label}</span>
+                    <input type="hidden" id="m-crit-${c.key}" value="4">
+                    <div class="flex gap-1" data-mcrit="${c.key}">
+                        ${[1, 2, 3, 4, 5].map(num => `
+                            <button type="button" onclick="setModalRating('${c.key}', ${num})"
+                                class="rating-btn ${num === 4 ? 'active' : ''} w-6 h-6 rounded border border-slate-300 bg-white text-[11px] font-bold text-slate-700 hover:bg-slate-100">
+                                ${num}
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function setModalRating(key, val) {
+            document.getElementById(`m-crit-${key}`).value = val;
+            document.querySelectorAll(`[data-mcrit="${key}"] .rating-btn`).forEach(btn => {
+                btn.classList.toggle('active', parseInt(btn.textContent.trim(), 10) === val);
+            });
+        }
+
+        function openModal() {
+            document.getElementById('add-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            document.getElementById('add-modal').classList.add('hidden');
+        }
+
+        function handleAddParticipant(e) {
+            e.preventDefault();
+            const name = document.getElementById('m-name').value.trim();
+            const group = document.getElementById('m-group').value;
+            const version = document.getElementById('m-version').value;
+            const finding = document.getElementById('m-finding').value.trim();
+
+            const ratings = {};
+            CRITERIA_KEYS.forEach(c => {
+                ratings[c.key] = parseInt(document.getElementById(`m-crit-${c.key}`).value, 10) || 4;
+            });
+
+            const tasks = Array.from(document.querySelectorAll('input[name="m-tasks"]:checked')).map(el => el.value);
+            const ods10 = Array.from(document.querySelectorAll('input[name="m-ods"]:checked')).map(el => el.value);
+
+            participants.push({
+                id: Date.now(),
+                name,
+                group,
+                version,
+                ratings,
+                tasks,
+                ods10,
+                colorOk: true,
+                finding
+            });
+
+            saveData();
+            document.getElementById('quick-form').reset();
+            CRITERIA_KEYS.forEach(c => setModalRating(c.key, 4));
+            closeModal();
+            renderAll();
+            showToast(`Participante "${name}" agregado al dashboard.`);
+        }
+
+        // ==========================================
+        // 5. EXPORT & UTILITIES
+        // ==========================================
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]);
+        }
+
+        function exportCSV() {
+            const headers = ['Participante', 'Grupo', 'Version', 'Control_Stock', 'Diseno_Colores', 'Facilidad_Uso', 'Rapidez', 'Mensajes_Error', 'Accesibilidad', 'Promedio', 'Tareas', 'ODS10', 'Hallazgo_Clave'];
+            const rows = participants.map(p => {
+                const avg = (Object.values(p.ratings).reduce((a, b) => a + b, 0) / 6).toFixed(2);
+                return [
+                    p.name, p.group, p.version,
+                    p.ratings.stock, p.ratings.diseno, p.ratings.facilidad, p.ratings.rapidez, p.ratings.errores, p.ratings.accesibilidad,
+                    avg, p.tasks.join(' | '), p.ods10.join(' | '), p.finding
+                ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
+            });
+            const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'Dashboard_Ejecutivo_DEPSA.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Resumen exportado a CSV correctamente.');
+        }
+
+        function showToast(msg) {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = 'pointer-events-auto bg-slate-900 text-white border-l-4 border-emerald-500 px-3.5 py-2.5 rounded-lg shadow-lg text-xs font-semibold';
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => el.remove(), 3000);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            buildModalCriteria();
+            renderAll();
+        });
+    </script>
+</body>
+</html>
